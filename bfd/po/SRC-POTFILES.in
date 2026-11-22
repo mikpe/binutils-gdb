@@ -56,6 +56,7 @@ cpu-csky.c
 cpu-d10v.c
 cpu-d30v.c
 cpu-dlx.c
+cpu-eclipse.c
 cpu-epiphany.c
 cpu-fr30.c
 cpu-frv.c
@@ -167,6 +168,7 @@ elf32-d10v.c
 elf32-d30v.c
 elf32-dlx.c
 elf32-dlx.h
+elf32-eclipse.c
 elf32-epiphany.c
 elf32-fr30.c
 elf32-frv.c
