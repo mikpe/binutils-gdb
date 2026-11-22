@@ -200,6 +200,7 @@ crisv32)	 targ_archs=bfd_cris_arch ;;
 crx*)		 targ_archs=bfd_crx_arch ;;
 csky*)		 targ_archs=bfd_csky_arch ;;
 dlx*)		 targ_archs=bfd_dlx_arch ;;
+eclipse)	 targ_archs=bfd_eclipse_arch ;;
 fido*)		 targ_archs=bfd_m68k_arch ;;
 hppa*)		 targ_archs=bfd_hppa_arch ;;
 i[3-7]86)	 targ_archs=bfd_i386_arch ;;
@@ -476,6 +477,10 @@ case "${targ}" in
   dlx-*-elf*)
     targ_defvec=dlx_elf32_be_vec
     targ_selvecs="dlx_elf32_be_vec"
+    ;;
+
+  eclipse-*-elf)
+    targ_defvec=eclipse_elf32_vec
     ;;
 
   epiphany-*-*)
