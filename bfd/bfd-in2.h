@@ -1850,6 +1850,12 @@ enum bfd_architecture
 #define bfd_mach_amdgcn_gfx1201         0x04e
 #define bfd_mach_amdgcn_gfx12_5_generic 0x05b
 #define bfd_mach_amdgcn_gfx1250         0x049
+  bfd_arch_eclipse,   /* ECLIPSE.  */
+#define bfd_mach_eclipse       1
+#define bfd_mach_nova          2
+#define bfd_mach_nova3         3
+#define bfd_mach_nova4         4
+#define bfd_mach_unova         5
   bfd_arch_last
   };
 
@@ -7355,6 +7361,23 @@ enum bfd_reloc_code_real
   BFD_RELOC_LARCH_TLS_GD_PCADD_LO12,
   BFD_RELOC_LARCH_TLS_DESC_PCADD_HI20,
   BFD_RELOC_LARCH_TLS_DESC_PCADD_LO12,
+
+  /* ECLIPSE relocations.  */
+  BFD_RELOC_ECLIPSE_NONE,
+  BFD_RELOC_ECLIPSE_GNU_VTINHERIT,
+  BFD_RELOC_ECLIPSE_GNU_VTENTRY,
+  BFD_RELOC_ECLIPSE_8,
+  BFD_RELOC_ECLIPSE_HI8,
+  BFD_RELOC_ECLIPSE_LO8,
+  BFD_RELOC_ECLIPSE_15,
+  BFD_RELOC_ECLIPSE_16,
+  BFD_RELOC_ECLIPSE_32,
+  BFD_RELOC_ECLIPSE_PCREL_8,
+  BFD_RELOC_ECLIPSE_PCREL_HI8,
+  BFD_RELOC_ECLIPSE_PCREL_LO8,
+  BFD_RELOC_ECLIPSE_PCREL_15,
+  BFD_RELOC_ECLIPSE_PCREL_16,
+
   BFD_RELOC_UNUSED
 };
 typedef enum bfd_reloc_code_real bfd_reloc_code_real_type;
