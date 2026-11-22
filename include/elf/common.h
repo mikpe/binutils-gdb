@@ -459,6 +459,10 @@
    architecture was derived.  */
 #define EM_CSKY_OLD		EM_MCORE
 
+/* DG 16-bit Eclipse / Nova backend magic number.  Written in the absence of an ABI.
+   0x5A37 is the DG RADIX-50 representation of "DGE".  */
+#define EM_ECLIPSE		0x5A37
+
 /* See the above comment before you add a new EM_* value here.  */
 
 /* Values for e_version.  */
