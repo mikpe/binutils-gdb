@@ -48,6 +48,7 @@
 #define ARCH_d10v
 #define ARCH_d30v
 #define ARCH_dlx
+#define ARCH_eclipse
 #define ARCH_epiphany
 #define ARCH_fr30
 #define ARCH_frv
@@ -188,6 +189,11 @@ disassembler (enum bfd_architecture a,
     case bfd_arch_dlx:
       /* As far as I know we only handle big-endian DLX objects.  */
       disassemble = print_insn_dlx;
+      break;
+#endif
+#ifdef ARCH_eclipse
+    case bfd_arch_eclipse:
+      disassemble = print_insn_eclipse;
       break;
 #endif
 #ifdef ARCH_h8300
@@ -580,6 +586,9 @@ disassembler_usage (FILE *stream ATTRIBUTE_UNUSED)
 #ifdef ARCH_bpf
   print_bpf_disassembler_options (stream);
 #endif
+#ifdef ARCH_eclipse
+  print_eclipse_disassembler_options (stream);
+#endif
   return;
 }
 
@@ -619,6 +628,11 @@ disassemble_init_for_target (struct disassemble_info * info)
     case bfd_arch_csky:
       info->symbol_is_valid = csky_symbol_is_valid;
       info->disassembler_needs_relocs = true;
+      break;
+#endif
+#ifdef ARCH_eclipse
+    case bfd_arch_eclipse:
+      disassemble_init_eclipse (info);
       break;
 #endif
 #ifdef ARCH_i386
