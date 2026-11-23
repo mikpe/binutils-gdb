@@ -110,6 +110,7 @@
 #include "elf/d30v.h"
 #include "elf/dlx.h"
 #include "elf/bpf.h"
+#include "elf/eclipse.h"
 #include "elf/epiphany.h"
 #include "elf/fr30.h"
 #include "elf/frv.h"
@@ -1291,6 +1292,7 @@ guess_is_rela (unsigned int e_machine)
     case EM_CSKY:
     case EM_D30V:
     case EM_CYGNUS_D30V:
+    case EM_ECLIPSE:
     case EM_FR30:
     case EM_FT32:
     case EM_CYGNUS_FR30:
@@ -2432,6 +2434,10 @@ dump_relocations (Filedata *          filedata,
 
 	case EM_DLX:
 	  rtype = elf_dlx_reloc_type (type);
+	  break;
+
+	case EM_ECLIPSE:
+	  rtype = elf_eclipse_reloc_type (type);
 	  break;
 
 	case EM_SH:
@@ -4029,6 +4035,7 @@ get_machine_name (unsigned e_machine)
     case EM_ADAPTEVA_EPIPHANY:	return "Adapteva EPIPHANY";
     case EM_CYGNUS_FRV:		return "Fujitsu FR-V";
     case EM_S12Z:               return "Freescale S12Z";
+    case EM_ECLIPSE:		return "DG Eclipse/Nova";
 
     default:
       snprintf (buff, sizeof (buff), _("<unknown>: 0x%x"), e_machine);
@@ -15600,6 +15607,8 @@ is_32bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
       return reloc_type == 12; /* R_D30V_32_NORMAL.  */
     case EM_DLX:
       return reloc_type == 3; /* R_DLX_RELOC_32.  */
+    case EM_ECLIPSE:
+      return reloc_type == 7; /* R_ECLIPSE_32.  */
     case EM_CYGNUS_FR30:
     case EM_FR30:
       return reloc_type == 3; /* R_FR30_32.  */
@@ -15960,6 +15969,8 @@ is_16bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
     case EM_CYGNUS_D10V:
     case EM_D10V:
       return reloc_type == 3; /* R_D10V_16.  */
+    case EM_ECLIPSE:
+      return reloc_type == 6; /* R_ECLIPSE_16.  */
     case EM_FT32:
       return reloc_type == 2; /* R_FT32_16.  */
     case EM_H8S:
@@ -16243,6 +16254,7 @@ is_none_reloc (Filedata * filedata, unsigned int reloc_type)
     case EM_ARC_COMPACT3_64: /* R_ARC_NONE.  */
     case EM_ARM:     /* R_ARM_NONE.  */
     case EM_CRIS:    /* R_CRIS_NONE.  */
+    case EM_ECLIPSE: /* R_ECLIPSE_NONE.  */
     case EM_FT32:    /* R_FT32_NONE.  */
     case EM_IA_64:   /* R_IA64_NONE.  */
     case EM_K1OM:    /* R_X86_64_NONE.  */
