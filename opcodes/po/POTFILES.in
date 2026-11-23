@@ -40,6 +40,8 @@ dis-buf.c
 dis-init.c
 disassemble.c
 dlx-dis.c
+eclipse-dis.c
+eclipse-opc.c
 epiphany-asm.c
 epiphany-desc.c
 epiphany-desc.h
