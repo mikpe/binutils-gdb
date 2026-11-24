@@ -195,6 +195,9 @@ case ${generic_target} in
   dlx-*-*)				fmt=elf ;;
 
   bpf-*-*)				fmt=elf ;;
+
+  eclipse-*-elf)			fmt=elf ;;
+
   epiphany-*-*)				fmt=elf ;;
 
   fr30-*-*)				fmt=elf ;;
