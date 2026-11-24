@@ -4,7 +4,7 @@
 
 # shellcheck disable=SC2006,SC2268,SC2162 # see below for rationale
 
-timestamp='2025-07-10'
+timestamp='2026-12-15'
 
 # This file is free software; you can redistribute it and/or modify it
 # under the terms of the GNU General Public License as published by
@@ -1298,6 +1298,7 @@ case $cpu-$vendor in
 			| dlx \
 			| dsp16xx \
 			| e2k \
+			| eclipse \
 			| elxsi \
 			| epiphany \
 			| f30[01] \
