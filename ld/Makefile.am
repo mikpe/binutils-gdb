@@ -213,6 +213,7 @@ ALL_EMULATION_SOURCES = \
 	ed30v_e.c \
 	ed30v_o.c \
 	ed30velf.c \
+	eeclipseelf.c \
 	eelf32_dlx.c \
 	eelf32_sparc.c \
 	eelf32_sparc_sol2.c \

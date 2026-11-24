@@ -53,6 +53,7 @@ if test "${ac_default_ld_warn_rwx_segments}" = unset; then
       # hence it needs to have a RWX segment.
       # Many MIPS targets use executable segments.
     cris-*-* | crisv32-*-* | \
+    eclipse-*-elf | \
     hppa*-*-* | \
     mips*-*-* | \
     microblaze*-*-* | \
@@ -295,6 +296,8 @@ d30v-*-*)		targ_emul=d30velf
 			;;
 dlx-*-elf*)		targ_emul=elf32_dlx
 			targ_extra_ofiles=ldelfgen.o
+			;;
+eclipse-*-elf)		targ_emul=eclipseelf
 			;;
 epiphany-*-*)		targ_emul=elf32epiphany
 			targ_extra_emuls="elf32epiphany_4x4"
