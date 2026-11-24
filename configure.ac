@@ -1206,6 +1206,9 @@ case "${target}" in
   d30v-*-*)
     noconfigdirs="$noconfigdirs gdb"
     ;;
+  eclipse-*-*)
+    noconfigdirs="$noconfigdirs gdb gdbserver gold gprof readline sim"
+    ;;
   fr30-*-elf*)
     noconfigdirs="$noconfigdirs gdb"
     ;;
