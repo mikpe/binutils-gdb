@@ -1,5 +1,5 @@
 /* ELF support for the RCA CDP1802 processor.
-   Copyright (C) 2024 Free Software Foundation, Inc.
+   Copyright (C) 2024-2026 Free Software Foundation, Inc.
    Contributed by Mikael Pettersson <mikpelinux@gmail.com>
 
    This file is part of BFD, the Binary File Descriptor library.
@@ -23,6 +23,7 @@
 #include "libbfd.h"
 #include "elf-bfd.h"
 #include "elf/cdp1802.h"
+#include "elf32-cdp1802.h"
 #include "libiberty.h"
 
 /* The relocation "howto" table.  The elements must have the same
@@ -434,22 +435,144 @@ cdp1802_relocate_section (struct bfd_link_info *info,
   return true;
 }
 
-#define ELF_ARCH			bfd_arch_cdp1802
-#define ELF_MACHINE_CODE		EM_CDP1802
-#define ELF_MAXPAGESIZE			256
+static unsigned long
+cdp1802_mach_from_flags (flagword flags)
+{
+  switch (flags & EF_CDP1802_MACH_MASK)
+    {
+    case EF_CDP1802_MACH_1802:
+      return bfd_mach_cdp1802;
+    case EF_CDP1802_MACH_1804:
+      return bfd_mach_cdp1804;
+    case EF_CDP1802_MACH_1804AC:
+      return bfd_mach_cdp1804ac;
+    default:
+      return 0;		/* note: all bfd_mach_cdp180* are != 0 */
+    }
+}
 
-#define TARGET_BIG_NAME			"elf32-cdp1802"
-#define TARGET_BIG_SYM			cdp1802_elf32_vec
+flagword
+cdp1802_flags_from_mach (unsigned long mach)
+{
+  switch (mach)
+    {
+    default:
+    case bfd_mach_cdp1802:
+      return EF_CDP1802_MACH_1802;
+    case bfd_mach_cdp1804:
+      return EF_CDP1802_MACH_1804;
+    case bfd_mach_cdp1804ac:
+      return EF_CDP1802_MACH_1804AC;
+    }
+}
 
-#define elf_backend_can_gc_sections	1
-#define elf_backend_check_relocs	cdp1802_check_relocs
-#define elf_backend_gc_mark_hook	cdp1802_gc_mark_hook
-#define elf_backend_rela_normal		1
-#define elf_backend_relocate_section	cdp1802_relocate_section
+static bool
+cdp1802_object_p (bfd *abfd)
+{
+  unsigned long mach;
 
-#define elf_info_to_howto		cdp1802_info_to_howto_rela
+  mach = cdp1802_mach_from_flags (elf_elfheader (abfd)->e_flags);
+  if (!mach)
+    return false;
 
-#define bfd_elf32_bfd_reloc_type_lookup	cdp1802_reloc_type_lookup
-#define bfd_elf32_bfd_reloc_name_lookup	cdp1802_reloc_name_lookup
+  return bfd_default_set_arch_mach (abfd, bfd_arch_cdp1802, mach);
+}
+
+static bool
+cdp1802_merge_private_bfd_data (bfd *ibfd, struct bfd_link_info *info)
+{
+  bfd *obfd = info->output_bfd;
+  flagword in_flags, out_flags;
+  unsigned long in_mach, out_mach;
+
+  if (bfd_get_flavour (ibfd) != bfd_target_elf_flavour
+      || bfd_get_flavour (obfd) != bfd_target_elf_flavour)
+    return true;
+
+  in_flags = elf_elfheader (ibfd)->e_flags;
+  in_mach = cdp1802_mach_from_flags (in_flags);
+  if (!in_mach)
+    {
+      _bfd_error_handler (_("%pB: unknown machine flags %#x"),
+			  ibfd, in_flags & EF_CDP1802_MACH_MASK);
+      bfd_set_error (bfd_error_bad_value);
+      return false;
+    }
+
+  if (!elf_flags_init (obfd))
+    {
+      elf_flags_init (obfd) = true;
+      elf_elfheader (obfd)->e_flags = in_flags;
+      bfd_default_set_arch_mach (obfd, bfd_arch_cdp1802, in_mach);
+      return true;
+    }
+
+  out_flags = elf_elfheader (obfd)->e_flags;
+  out_mach = cdp1802_mach_from_flags (out_flags);
+  if (!out_mach)
+    return false;
+
+  if (in_mach > out_mach)
+    {
+      out_flags &= ~EF_CDP1802_MACH_MASK;
+      out_flags |= in_flags & EF_CDP1802_MACH_MASK;
+      elf_elfheader (obfd)->e_flags = out_flags;
+      bfd_default_set_arch_mach (obfd, bfd_arch_cdp1802, in_mach);
+    }
+
+  return true;
+}
+
+static bool
+cdp1802_print_private_bfd_data (bfd *abfd, void *ptr)
+{
+  FILE *file = (FILE *) ptr;
+
+  BFD_ASSERT (abfd != NULL && ptr != NULL);
+
+  _bfd_elf_print_private_bfd_data (abfd, ptr);
+
+  /* xgettext:c-format.  */
+  fprintf (file, _("private flags = %lx: "), elf_elfheader (abfd)->e_flags);
+
+  switch (elf_elfheader (abfd)->e_flags & EF_CDP1802_MACH_MASK)
+    {
+    default:
+    case EF_CDP1802_MACH_1802:
+      fprintf (file, _("CDP1802 architecture"));
+      break;
+    case EF_CDP1802_MACH_1804:
+      fprintf (file, _("CDP1804 architecture"));
+      break;
+    case EF_CDP1802_MACH_1804AC:
+      fprintf (file, _("CDP1804AC architecture"));
+      break;
+    }
+
+  fputc ('\n', file);
+
+  return true;
+}
+
+#define ELF_ARCH				bfd_arch_cdp1802
+#define ELF_MACHINE_CODE			EM_CDP1802
+#define ELF_MAXPAGESIZE				256
+
+#define TARGET_BIG_NAME				"elf32-cdp1802"
+#define TARGET_BIG_SYM				cdp1802_elf32_vec
+
+#define elf_backend_can_gc_sections		1
+#define elf_backend_check_relocs		cdp1802_check_relocs
+#define elf_backend_gc_mark_hook		cdp1802_gc_mark_hook
+#define elf_backend_object_p			cdp1802_object_p
+#define elf_backend_rela_normal			1
+#define elf_backend_relocate_section		cdp1802_relocate_section
+
+#define elf_info_to_howto			cdp1802_info_to_howto_rela
+
+#define bfd_elf32_bfd_reloc_type_lookup		cdp1802_reloc_type_lookup
+#define bfd_elf32_bfd_reloc_name_lookup		cdp1802_reloc_name_lookup
+#define bfd_elf32_bfd_merge_private_bfd_data	cdp1802_merge_private_bfd_data
+#define bfd_elf32_bfd_print_private_bfd_data	cdp1802_print_private_bfd_data
 
 #include "elf32-target.h"

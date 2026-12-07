@@ -1,5 +1,5 @@
 /* BFD support for the RCA CDP1802 processor.
-   Copyright (C) 2024 Free Software Foundation, Inc.
+   Copyright (C) 2024-2026 Free Software Foundation, Inc.
    Contributed by Mikael Pettersson <mikpelinux@gmail.com>.
 
    This file is part of BFD, the Binary File Descriptor library.
@@ -22,20 +22,41 @@
 #include "bfd.h"
 #include "libbfd.h"
 
-const bfd_arch_info_type bfd_cdp1802_arch =
+static const bfd_arch_info_type *
+bfd_cdp1802_compatible (const bfd_arch_info_type *a, const bfd_arch_info_type *b)
 {
-  16,				/* Bits in a word.  */
-  16,				/* Bits in an address.  */
-  8,				/* 8 bits in a byte.  */
-  bfd_arch_cdp1802,		/* Architecture.  */
-  0,				/* One one machine.  */
-  "cdp1802",			/* Architecture name.  */
-  "cdp1802",			/* Printable name.  */
-  1,				/* Section align power.  */
-  true, 			/* This is the default architecture.  */
-  bfd_default_compatible,	/* Architecture comparison function.  */
-  bfd_default_scan,		/* String to architecture conversion.  */
-  bfd_arch_default_fill,	/* Default fill.  */
-  NULL,				/* Next in list.  */
-  0 /* Maximum offset of a reloc from the start of an insn.  */
+  /* This is where a target would inspect the sub-model (mach) of the two
+     bfds and determine what their combination resolves to.  For CDP1802
+     the default works as-is.  */
+  return bfd_default_compatible (a, b);
+}
+
+#define M(MACHINE, PRINT, DEFAULT, NEXT)					\
+  {										\
+    16,				/* Bits in a word.  */				\
+    16,				/* Bits in an address.  */			\
+    8,				/* Bits in a byte.  */				\
+    bfd_arch_cdp1802,		/* Architecture.  */				\
+    MACHINE,			/* Machine.  */					\
+    "cdp1802",			/* Architecture name.  */			\
+    PRINT,			/* Printable name.  */				\
+    1,				/* Section align power.  */			\
+    DEFAULT,			/* Default architecture?  */			\
+    bfd_cdp1802_compatible,	/* Architecture comparison function.  */	\
+    bfd_default_scan,		/* String to architecture conversion.  */	\
+    bfd_arch_default_fill,	/* Default fill.  */				\
+    NEXT,			/* Next in list.  */				\
+    0 /* Maximum offset of a reloc from the start of an insn.  */		\
+  }
+
+#define N(I) (&bfd_cdp1802_mach[I])
+
+static const bfd_arch_info_type bfd_cdp1802_mach[] =
+{
+  M (bfd_mach_cdp1802,   "cdp1802",   false, N(1)),
+  M (bfd_mach_cdp1804,   "cdp1804",   false, N(2)),
+  M (bfd_mach_cdp1804ac, "cdp1804ac", false, NULL),
 };
+
+const bfd_arch_info_type bfd_cdp1802_arch =
+  M (0, "cdp1802", true, N(0));
