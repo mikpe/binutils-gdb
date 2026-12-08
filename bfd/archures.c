@@ -593,7 +593,9 @@ DESCRIPTION
 .#define bfd_mach_amdgcn_gfx12_5_generic 0x05b
 .#define bfd_mach_amdgcn_gfx1250         0x049
 .  bfd_arch_cdp1802,     {* CDP1802.  *}
-.#define bfd_mach_cdp1802	0
+.#define bfd_mach_cdp1802	1
+.#define bfd_mach_cdp1804	2
+.#define bfd_mach_cdp1804ac	3
 .  bfd_arch_last
 .  };
 */
