@@ -1,5 +1,5 @@
 /* tc-cdp1802.c -- Assembler for the RCA CDP1802 processor.
-   Copyright (C) 2024 Free Software Foundation, Inc.
+   Copyright (C) 2024-2026 Free Software Foundation, Inc.
    Contributed by Mikael Pettersson <mikpelinux@gmail.com>.
 
    This file is part of GAS.
@@ -19,8 +19,17 @@
    see <http://www.gnu.org/licenses/>.  */
 
 #include "as.h"
+#include "elf/cdp1802.h"
+#include "elf32-cdp1802.h"
 #include "opcode/cdp1802.h"
 #include "dwarf2dbg.h"
+
+/* Target BFD machine number.
+   0:     uninitialized
+   +mach: use of ISA features requiring ISA level >= mach
+   -mach: explicitly restricted via option or directive [NYI]
+ */
+static int cdp1802_mach = 0;
 
 /* Comment chars.  */
 
@@ -51,6 +60,24 @@ cdp1802_md_show_usage (FILE *fp ATTRIBUTE_UNUSED)
 void
 cdp1802_md_begin (void)
 {
+}
+
+static void
+cdp1802_merge_mach (int mach)
+{
+  if (mach > cdp1802_mach)
+    cdp1802_mach = mach;
+}
+
+void
+cdp1802_elf_final_processing (void)
+{
+  flagword flags;
+
+  flags = cdp1802_flags_from_mach (cdp1802_mach);
+  elf_elfheader (stdoutput)->e_flags &= ~EF_CDP1802_MACH_MASK;
+  elf_elfheader (stdoutput)->e_flags |= flags;
+  elf_flags_init (stdoutput) = true;
 }
 
 /* Floating-point numerals.  */
@@ -319,6 +346,9 @@ cdp1802_md_assemble (char *str)
       as_bad (_("Junk at end of line: '%s'"), str);
       return;
     }
+
+  if (opcode->isa_level > ISA_1802)
+    cdp1802_merge_mach (opcode->isa_level);
 
   opcode_nrbytes = (opcode->isa_level > ISA_1802) ? 2 : 1;
   imm_nrbytes =

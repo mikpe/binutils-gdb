@@ -1,5 +1,5 @@
 /* tc-cdp1802.h -- Assembler for the RCA CDP1802 processor.
-   Copyright (C) 2024 Free Software Foundation, Inc.
+   Copyright (C) 2024-2026 Free Software Foundation, Inc.
    Contributed by Mikael Pettersson <mikpelinux@gmail.com>.
 
    This file is part of GAS.
@@ -48,6 +48,9 @@ extern void cdp1802_md_show_usage (FILE *);
 
 extern void cdp1802_md_begin (void);
 #define md_begin cdp1802_md_begin
+
+extern void cdp1802_elf_final_processing (void);
+#define elf_tc_final_processing cdp1802_elf_final_processing
 
 extern void cdp1802_md_assemble (char *);
 #define md_assemble cdp1802_md_assemble
