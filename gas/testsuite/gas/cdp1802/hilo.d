@@ -1,6 +1,7 @@
-#objdump: -dr
+#objdump: -drp
 
 .*\.o:     file format elf32-cdp1802
+private flags = 1: CDP1802 architecture
 
 
 Disassembly of section .text:
