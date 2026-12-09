@@ -1,5 +1,5 @@
 /* Opcodes support for the RCA CDP1802 processor.
-   Copyright (C) 2024 Free Software Foundation, Inc.
+   Copyright (C) 2024-2026 Free Software Foundation, Inc.
    Contributed by Mikael Pettersson <mikpelinux@gmail.com>.
 
    This file is part of GNU Binutils.
@@ -21,10 +21,10 @@
 #ifndef _OPCODE_CDP1802_H_
 #define _OPCODE_CDP1802_H_
 
-enum cdp1802_isa_level {
-  ISA_1802 = 0,
-  ISA_1804 = 1,		/* Superset of 1802, 22 added opcodes, all with 0x68 prefix.  */
-  ISA_1804AC = 2,	/* Superset of 1804, 10 added opcodes, all with 0x68 prefix.  */
+enum cdp1802_isa_level {	/* must match corresponding bfd_mach_cdp180* values */
+  ISA_1802 = 1,
+  ISA_1804 = 2,		/* Superset of 1802, 22 added opcodes, all with 0x68 prefix.  */
+  ISA_1804AC = 3,	/* Superset of 1804, 10 added opcodes, all with 0x68 prefix.  */
 };
 
 enum cdp1802_operand_flags {
