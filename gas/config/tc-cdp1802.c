@@ -71,7 +71,7 @@ cdp1802_md_operand (expressionS *exp ATTRIBUTE_UNUSED)
 int
 cdp1802_tc_address_bytes (void)
 {
-    return 4;
+  return 4;
 }
 
 const char *
