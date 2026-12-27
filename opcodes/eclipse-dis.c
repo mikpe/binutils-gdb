@@ -339,95 +339,214 @@ eclipse_read_byte (struct disassemble_info *info, bfd_vma memaddr, bfd_byte *dst
   return status;
 }
 
+static int
+eclipse_read_uint16_be (struct disassemble_info *info, bfd_vma memaddr, uint16_t *dst)
+{
+  unsigned char octets[2];
+  int status;
+
+  status = info->read_memory_func (memaddr, octets, 2, info);
+  if (status != 0)
+    {
+      info->memory_error_func (status, memaddr, info);
+      return status;
+    }
+  *dst = (octets[0] << 8) | octets[1];
+  return 0;
+}
+
 int
 print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 {
-  /* FIXME */
-  (void)memaddr;
-  (void)info;
-  bfd_byte unused;
-  (void)eclipse_read_byte(info, memaddr, &unused);
-  (void)unused;
-  return 0;
-#if 0
-  const struct cdp1802_private_data *priv;
-  const struct cdp1802_opcode *opcode;
+  const struct eclipse_private_data *priv;
+  uint16_t word[3];
+  unsigned short index;
   int nr_bytes;
-  unsigned char opcode_byte;
-  unsigned char opcode_ix;
-  bfd_byte insn[2], imm[2];
+  const unsigned char *opnd_descs;
+  bool first_opnd;
+  const struct eclipse_insn *insn;
 
-  parse_cdp1802_disassembler_options (info);
+  parse_eclipse_disassembler_options (info);
+  priv = (struct eclipse_private_data *) info->private_data;
 
-  if (cdp1802_read_byte (info, memaddr + 0, &insn[0]))
+  /* Handle test cases that disassemble non-code.  */
+  if (memaddr & 1)
+    {
+      bfd_byte byte;
+
+      if (eclipse_read_byte (info, memaddr, &byte))
+	return 0;
+      info->fprintf_func (info->stream, ".byte\t0x%02x", byte);
+      return 1;
+    }
+
+  /* Get the opcode word and corresponding insn.  */
+  if (eclipse_read_uint16_be (info, memaddr, &word[0]))
     return 0;
-
-  priv = (struct cdp1802_private_data *) info->private_data;
-  if (insn[0] == 0x68)
+  index = priv->insn[word[0]];
+  if (index >= eclipse_nr_insns)
     {
-      if (priv->isa_level == ISA_1802)
-	{
-	  info->fprintf_func (info->stream, ".byte\t0x%02x", insn[0]);
-	  return 1;
-	}
-      if (cdp1802_read_byte (info, memaddr + 1, &insn[1]))
+      info->fprintf_func (info->stream, ".word\t0x%04x ; bad\n", word[0]);
+      return 2;
+    }
+  insn = &eclipse_insns[index];
+
+  /* Get 0, 1, or 2 additional words from the instruction stream.  */
+  switch (insn->ifmt)
+    {
+    case IFMT_AC2CLM:
+      {
+	unsigned int acs = (word[0] >> 13) & 3;
+	unsigned int acd = (word[0] >> 11) & 3;
+
+	if (acs == acd)
+	  {
+	    if (eclipse_read_uint16_be (info, memaddr + 2, &word[1])
+		|| eclipse_read_uint16_be (info, memaddr + 4, &word[2]))
+	      return 0;
+	    nr_bytes = 6;
+	  }
+	else
+	  nr_bytes = 2;
+
+	break;
+      }
+
+    case IFMT_EAX:
+    case IFMT_EAXFD:
+    case IFMT_EAXNX:
+    case IFMT_ACEAX:
+    case IFMT_ACEAXNI:
+    case IFMT_ACEAXF:
+    case IFMT_ACIX:
+    case IFMT_I16X:
+      if (eclipse_read_uint16_be (info, memaddr + 2, &word[1]))
 	return 0;
-      opcode_byte = insn[1];
-      opcode_ix = priv->index[256 + opcode_byte];
-      if (opcode_ix == 0xff)
-	{
-	  info->fprintf_func (info->stream, ".byte\t0x%02x, 0x%02x", insn[0], insn[1]);
-	  return 2;
-	}
+      nr_bytes = 4;
+      break;
+
+    default:
       nr_bytes = 2;
-    }
-  else
-    {
-      opcode_byte = insn[0];
-      opcode_ix = priv->index[opcode_byte];
-      nr_bytes = 1;
+      break;
     }
 
-  opcode = &cdp1802_opcodes[opcode_ix];
+  info->fprintf_func (info->stream, "%s", insn->name);
 
-  if (opcode->operand_flags & (OPND_IMM1 | OPND_IMM2))
+  opnd_descs = eclipse_opnd_descs[insn->ifmt];
+  first_opnd = true;
+
+  for (;; first_opnd = false)
     {
-      if (cdp1802_read_byte (info, memaddr + nr_bytes, &imm[0]))
-	return 0;
-      ++nr_bytes;
-    }
-  if (opcode->operand_flags & OPND_IMM2)
-    {
-      if (cdp1802_read_byte (info, memaddr + nr_bytes, &imm[1]))
-	return 0;
-      ++nr_bytes;
-    }
+      unsigned char desc;
 
-  info->fprintf_func (info->stream, "%.*s", 4, opcode->name);
+      desc = *opnd_descs++;
 
-  if (opcode->operand_flags & (OPND_N | OPND_PORT))
-    {
-      unsigned char mask;
+      /* Maybe output a separator.  */
+      switch (desc & 0x0f)
+	{
+	case OPND_END:
+	case OPND_INDEX:
+	case OPND_SKIP:
+	  break;
 
-      mask = (opcode->operand_flags & OPND_PORT) ? 7 : 15;
-      info->fprintf_func (info->stream, "\t%u", opcode_byte & mask);
-    }
+	default:
+	  info->fprintf_func (info->stream, "%c", first_opnd ? '\t' : ',');
+	  break;
+	}
 
-  if (opcode->operand_flags & (OPND_IMM1 | OPND_IMM2))
-    {
-      char pfx;
-      unsigned short val;
+      /* Then output the operand.  FIXME: incomplete */
+      switch (desc & 0x0f)
+	{
+	case OPND_END:
+	  break;
+	case OPND_AC:
+	  {
+	    unsigned int shift = 0;
 
-      pfx = (opcode->operand_flags & (OPND_N | OPND_PORT)) ? ',' : '\t';
+	    switch (desc & (MOD_ACS | MOD_ACD))
+	      {
+	      case MOD_ACS:
+		shift = 13;
+		break;
+	      case MOD_ACD:
+		shift = 11;
+		break;
+	      case MOD_N4B:
+		shift = 6;
+		break;
+	      }
+	    info->fprintf_func (info->stream, "%u", (word[0] >> shift) & 3);
+	  }
+	  break;
+	case OPND_INDEX:
+	  {
+	    unsigned int shift;
 
-      if (opcode->operand_flags & OPND_IMM2)
-	val = (imm[0] << 8) | imm[1];
-      else
-	val = imm[0];
+	    if (desc & MOD_ACS)
+	      shift = 13;
+	    else if (desc & MOD_ACD)
+	      shift = 11;
+	    else
+	      shift = 8;
+	    info->fprintf_func (info->stream, ",%u", (word[0] >> shift) & 3);
+	  }
+	  break;
+	case OPND_SKIP:
+	  {
+	    static const char skip_str[8-1][4] =
+	      {
+		[1-1] = "skp",
+		[2-1] = "szc",
+		[3-1] = "snc",
+		[4-1] = "szr",
+		[5-1] = "snr",
+		[6-1] = "sez",
+		[7-1] = "sbn",
+	      };
+	    unsigned int skip_val;
 
-      info->fprintf_func (info->stream, "%c%#x", pfx, val);
+	    skip_val = word[0] & 7;
+	    if (skip_val)
+	      info->fprintf_func (info->stream, ",%s", skip_str[skip_val - 1]);
+	  }
+	  break;
+	case OPND_DISP16:
+	  info->fprintf_func (info->stream, "%u", word[1]);
+	  break;
+	case OPND_DISP15:
+	  if (word[1] & (1 << 15))
+	    info->fprintf_func (info->stream, "@");
+	  info->fprintf_func (info->stream, "%u", word[1] & 0x7FFF);
+	  break;
+	case OPND_DISP8:
+	  if (word[0] & (1 << 10))
+	    info->fprintf_func (info->stream, "@");
+	  /* FIXME: sign-extend if subsequent index isnt 0 (ABS)? */
+	  /* But we don't know where the index is stored */
+	  /* Perhaps just stash <disp> away for <index> to use? */
+	  info->fprintf_func (info->stream, "%u", word[0] & 0x00FF);
+	  break;
+	case OPND_IMM16:
+	  info->fprintf_func (info->stream, "%u", word[1]);
+	  break;
+	case OPND_IMM7:
+	  info->fprintf_func (info->stream, "%u", (word[0] >> 4) & 0x3F);
+	  break;
+	case OPND_IMM5:
+	  info->fprintf_func (info->stream, "%u", (word[0] >> 6) & 0x1F);
+	  break;
+	case OPND_IMM4:
+	  info->fprintf_func (info->stream, "%u", (word[0] >> 6) & 0x0F);
+	  break;
+	case OPND_N4:
+	  info->fprintf_func (info->stream, "%u", ((word[0] >> 13) & 0x3) + 1);
+	  break;
+	case OPND_DEV:
+	  /* FIXME: find available name for the device */
+	  info->fprintf_func (info->stream, "%#03o", word[0] & 0x3F);
+	  break;
+	}
     }
 
   return nr_bytes;
-#endif
 }
