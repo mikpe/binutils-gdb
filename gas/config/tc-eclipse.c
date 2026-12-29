@@ -302,13 +302,6 @@ eclipse_tc_address_bytes (void)
   return 4;
 }
 
-const char *
-eclipse_md_atof (int type, char *litP, int *sizeP)
-{
-  /* FIXME: we'll need custom code for DG's FP formats */
-  return ieee_md_atof (type, litP, sizeP, target_big_endian);
-}
-
 int
 eclipse_md_estimate_size_before_relax (fragS *fragP ATTRIBUTE_UNUSED, segT segment ATTRIBUTE_UNUSED)
 {
@@ -1127,4 +1120,27 @@ eclipse_md_apply_fix (fixS *fixP, valueT *valP, segT seg ATTRIBUTE_UNUSED)
 		    _("Not yet implemented %s relocation fx_addsy %p fx_subsy %p fx_pcrel %d value %ld"),
 		    bfd_get_reloc_code_name (fixP->fx_r_type), fixP->fx_addsy, fixP->fx_subsy, fixP->fx_pcrel, value);
     }
+}
+
+/* From RDOS/DOS Macroassembler User's Manual, 093-000081-05:
+
+   "The negative form of a number is obtained by complementing bit 0
+   (from 0 to 1 or 1 to 0). The characteristic and mantissa remain the
+   same." (Page 2-3, on single-precision floating-point representation.)
+
+   1.0		040420 000000
+   3.14159	040462 041763
+   -1E0		140420 000000
+   +5.0E-1	040200 000000
+   +273.0E0	041421 010000
+   567E1	042026 023000
+
+   (Pages 2-6 and 2-7, examples of floating point constants with resulting
+   bit patterns.  Note the words are in octal.)  */
+
+const char *
+eclipse_md_atof (int type, char *litP, int *sizeP)
+{
+  /* FIXME: we'll need custom code for DG's FP formats */
+  return ieee_md_atof (type, litP, sizeP, target_big_endian);
 }
