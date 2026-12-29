@@ -355,6 +355,14 @@ eclipse_read_uint16_be (struct disassemble_info *info, bfd_vma memaddr, uint16_t
   return 0;
 }
 
+static inline unsigned int
+eclipse_sign_extend (unsigned int value, unsigned int width)
+{
+  unsigned int signbit = 1U << (width - 1);
+  unsigned int mask = (signbit << 1) - 1;
+  return ((value & mask) ^ signbit) - signbit;
+}
+
 int
 print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 {
@@ -365,6 +373,8 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
   const unsigned char *opnd_descs;
   bool first_opnd;
   const struct eclipse_insn *insn;
+  int disp;
+  unsigned int disp_width;
 
   parse_eclipse_disassembler_options (info);
   priv = (struct eclipse_private_data *) info->private_data;
@@ -435,6 +445,17 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
   opnd_descs = eclipse_opnd_descs[insn->ifmt];
   first_opnd = true;
 
+  /* A <disp> that is followed by a zero-page <index> is unsigned,
+     otherwise signed.  The <disp> could peek ahead, but there are
+     multiple variations of both <disp> and <index>.  Instead we
+     make <disp> only record the displacement without printing it,
+     and <index> print it as signed or unsigned.
+
+     The exception is <disp15> in IFMT_EAXNX which isn't followed by
+     <index>: there <disp> does print it.  */
+  disp = 0;
+  disp_width = 0;
+
   for (;; first_opnd = false)
     {
       unsigned char desc;
@@ -454,7 +475,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	  break;
 	}
 
-      /* Then output the operand.  FIXME: incomplete */
+      /* Then output the operand.  */
       switch (desc & 0x0f)
 	{
 	case OPND_END:
@@ -481,6 +502,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	case OPND_INDEX:
 	  {
 	    unsigned int shift;
+	    unsigned int ix;
 
 	    if (desc & MOD_ACS)
 	      shift = 13;
@@ -488,7 +510,11 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	      shift = 11;
 	    else
 	      shift = 8;
-	    info->fprintf_func (info->stream, ",%u", (word[0] >> shift) & 3);
+	    ix = (word[0] >> shift) & 3;
+	    if (ix == 0)	/* zero-page, unsigned */
+	      info->fprintf_func (info->stream, "%u,%u", disp & ((1 << disp_width) - 1), ix);
+	    else		/* signed */
+	      info->fprintf_func (info->stream, "%d,%u", disp, ix);
 	  }
 	  break;
 	case OPND_SKIP:
@@ -511,20 +537,25 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	  }
 	  break;
 	case OPND_DISP16:
-	  info->fprintf_func (info->stream, "%u", word[1]);
+	  disp = eclipse_sign_extend (word[1], 16);
+	  disp_width = 16;
 	  break;
 	case OPND_DISP15:
 	  if (word[1] & (1 << 15))
 	    info->fprintf_func (info->stream, "@");
-	  info->fprintf_func (info->stream, "%u", word[1] & 0x7FFF);
+	  if (insn->ifmt == IFMT_EAXNX)		/* no <index>, print <disp> immediately */
+	    info->fprintf_func (info->stream, "%u", word[1] & 0x7FFF);
+	  else					/* <index> follows, sign-extend and save */
+	    {
+	      disp = eclipse_sign_extend (word[1], 15);
+	      disp_width = 15;
+	    }
 	  break;
 	case OPND_DISP8:
 	  if (word[0] & (1 << 10))
 	    info->fprintf_func (info->stream, "@");
-	  /* FIXME: sign-extend if subsequent index isnt 0 (ABS)? */
-	  /* But we don't know where the index is stored */
-	  /* Perhaps just stash <disp> away for <index> to use? */
-	  info->fprintf_func (info->stream, "%u", word[0] & 0x00FF);
+	  disp = eclipse_sign_extend (word[0], 8);
+	  disp_width = 8;
 	  break;
 	case OPND_IMM16:
 	  info->fprintf_func (info->stream, "%u", word[1]);
