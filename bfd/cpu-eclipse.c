@@ -71,4 +71,4 @@ static const bfd_arch_info_type bfd_eclipse_mach[] =
 };
 
 const bfd_arch_info_type bfd_eclipse_arch =
-  N (bfd_mach_eclipse, "eclipse", false, NN (0));
+  N (bfd_mach_eclipse, "eclipse",   true, NN (0));
