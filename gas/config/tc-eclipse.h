@@ -112,6 +112,9 @@ extern valueT eclipse_md_section_align (segT, valueT);
 
 #define LISTING_HEADER "DG Eclipse/Nova GAS LISTING"
 
+/* Our no-op instruction isn't spelled "nop".  */
+#define md_single_noop_insn "mov 0,0"
+
 /* The rest are not described in internals.texi.  */
 
 /* Permit temporary numeric labels.  */
