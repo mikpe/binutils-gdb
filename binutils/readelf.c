@@ -15620,7 +15620,7 @@ is_32bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
     case EM_DLX:
       return reloc_type == 3; /* R_DLX_RELOC_32.  */
     case EM_ECLIPSE:
-      return reloc_type == 7; /* R_ECLIPSE_32.  */
+      return reloc_type == 8; /* R_ECLIPSE_32.  */
     case EM_CYGNUS_FR30:
     case EM_FR30:
       return reloc_type == 3; /* R_FR30_32.  */
@@ -15982,7 +15982,7 @@ is_16bit_abs_reloc (Filedata * filedata, unsigned int reloc_type)
     case EM_D10V:
       return reloc_type == 3; /* R_D10V_16.  */
     case EM_ECLIPSE:
-      return reloc_type == 6; /* R_ECLIPSE_16.  */
+      return reloc_type == 7; /* R_ECLIPSE_16.  */
     case EM_FT32:
       return reloc_type == 2; /* R_FT32_16.  */
     case EM_H8S:
