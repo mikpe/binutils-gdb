@@ -103,6 +103,106 @@ eclipse_md_show_usage (FILE *stream)
    Use ECLIPSE_ISA to disambiguate.  */
 static htab_t eclipse_insn_hash = NULL;
 
+/* Insert INSN with name NAME in ECLIPSE_INSN_HASH.  */
+static void
+eclipse_insn_hash_insert_1 (const struct eclipse_insn *insn, const char *name)
+{
+  const struct eclipse_insn **arr;
+  size_t n;
+
+  arr = str_hash_find (eclipse_insn_hash, name);
+  n = 0;
+  if (arr)
+    {
+      while (arr[n])
+	++n;
+
+      arr = xrealloc (arr, (n + 2) * sizeof (struct eclipse_insn *));
+    }
+  else
+    arr = xmalloc (2 * sizeof (struct eclipse_insn *));
+
+  arr[n + 0] = insn;
+  arr[n + 1] = NULL;
+
+  str_hash_insert (eclipse_insn_hash, name, arr, 1);
+}
+
+/* This copies expanded names into stable heap storage before inserting
+   them into ECLIPSE_INSN_HASH.  */
+static void
+eclipse_insn_hash_insert_2 (const struct eclipse_insn *insn, const char *name)
+{
+  eclipse_insn_hash_insert_1 (insn, xstrdup (name));
+}
+
+/* Insert INSN to ECLIPSE_INSN_HASH.  For an instruction with suffixes,
+   insert it with all suffixed forms of its name.  */
+static void
+eclipse_insn_hash_insert (const struct eclipse_insn *insn)
+{
+  char buf[6+1];	/* The longest valid Eclipse/Nova instruction name is 6 characters.  */
+
+  /* Generate and insert all suffixed forms of the insn.  */
+  switch (insn->ifmt)
+    {
+    case IFMT_AC2:	/* <insn>[c][sh][#] */
+      {
+	static const char *c[4] = { "", "z", "o", "c" };	/* Carry init option.  */
+	static const char *sh[4] = { "", "l", "r", "s" };	/* Result shifter option.  */
+	static const char *nl[2] = { "", "#" };			/* Result no-load option.  */
+
+	for (unsigned int ci = 0; ci < 4; ++ci)
+	  for (unsigned int shi = 0; shi < 4; ++shi)
+	    for (unsigned int nli = 0; nli < 2; ++nli)
+	      {
+		snprintf (buf, sizeof buf, "%s%s%s%s", insn->name, c[ci], sh[shi], nl[nli]);
+		eclipse_insn_hash_insert_2 (insn, buf);
+	      }
+      }
+      return;
+
+    case IFMT_IOTD:	/* <insn>[t] */
+      /* Enumerate the t == 0 (BN), 1 (BZ), 2 (DN), and 3 (DZ) cases.  */
+      for (unsigned int t = 0; t < 4; ++t)
+	{
+	  snprintf (buf, sizeof buf, "%s%c%c", insn->name,
+		    (t & 2) ? 'd' : 'b',
+		    (t & 1) ? 'z' : 'n');
+	  eclipse_insn_hash_insert_2 (insn, buf);
+	}
+      return;
+
+    case IFMT_IOFAD:	/* <insn>[f] */
+    case IFMT_IOFD:	/* <insn>[f] */
+      /* Enumerate the f == 1 (S), 2 (C), and 3 (P) cases.  */
+      for (unsigned int f = 1; f < 4; ++f)
+	{
+	  char c = (f == 1) ? 's' : (f == 2) ? 'c' : 'p';
+	  snprintf (buf, sizeof buf, "%s%c", insn->name, c);
+	  eclipse_insn_hash_insert_2 (insn, buf);
+	}
+      /* For f == 0 nothing is appended to <insn>.  */
+      break;
+
+    default:		/* <insn> with no suffixes */
+      break;
+    }
+
+  /* Insert the insn without any suffix.  */
+  eclipse_insn_hash_insert_1 (insn, insn->name);
+}
+
+/* Build the ECLIPSE_INSN_HASH mapping from instruction names to INSNs.  */
+static void
+eclipse_insn_hash_build (void)
+{
+  eclipse_insn_hash = str_htab_create ();
+
+  for (unsigned int i = 0; i < eclipse_nr_insns; ++i)
+    eclipse_insn_hash_insert (&eclipse_insns[i]);
+}
+
 /* Given text in [OP_BEGIN, OP_END[, return the INSN with that name that
    is also available for ECLIPSE_ISA, if any.  */
 static const struct eclipse_insn *
@@ -149,98 +249,6 @@ eclipse_lookup_insn (const char *op_begin, const char *op_end)
       as_bad (_("Unavailable instruction '%.*s'"), (int) len, op_begin);
 
   return insn;
-}
-
-/* Insert INSN with name NAME in ECLIPSE_INSN_HASH.  */
-static void
-eclipse_insn_hash_insert_1 (const struct eclipse_insn *insn, const char *name)
-{
-  const struct eclipse_insn **arr;
-  size_t n;
-
-  arr = str_hash_find (eclipse_insn_hash, name);
-  n = 0;
-  if (arr)
-    {
-      while (arr[n])
-	++n;
-
-      arr = xrealloc (arr, (n + 2) * sizeof (struct eclipse_insn *));
-    }
-  else
-    arr = xmalloc (2 * sizeof (struct eclipse_insn *));
-
-  arr[n + 0] = insn;
-  arr[n + 1] = NULL;
-
-  str_hash_insert (eclipse_insn_hash, name, arr, 1);
-}
-
-/* Insert INSN to ECLIPSE_INSN_HASH.  For an instruction with suffixes,
-   insert it with all suffixed forms of its name.  */
-static void
-eclipse_insn_hash_insert (const struct eclipse_insn *insn)
-{
-  char buf[6+1];	/* The longest valid Eclipse/Nova instruction name is 6 characters.  */
-
-  /* Generate and insert all suffixed forms of the insn.  */
-  switch (insn->ifmt)
-    {
-    case IFMT_AC2:	/* <insn>[c][sh][#] */
-      {
-	static const char *c[4] = { "", "z", "o", "c" };	/* Carry init option.  */
-	static const char *sh[4] = { "", "l", "r", "s" };	/* Result shifter option.  */
-	static const char *nl[2] = { "", "#" };			/* Result no-load option.  */
-
-	for (unsigned int ci = 0; ci < 4; ++ci)
-	  for (unsigned int shi = 0; shi < 4; ++shi)
-	    for (unsigned int nli = 0; nli < 2; ++nli)
-	      {
-		snprintf (buf, sizeof buf, "%s%s%s%s", insn->name, c[ci], sh[shi], nl[nli]);
-		eclipse_insn_hash_insert_1 (insn, buf);
-	      }
-      }
-      return;
-
-    case IFMT_IOTD:	/* <insn>[t] */
-      /* Enumerate the t == 0 (BN), 1 (BZ), 2 (DN), and 3 (DZ) cases.  */
-      for (unsigned int t = 0; t < 4; ++t)
-	{
-	  snprintf (buf, sizeof buf, "%s%c%c", insn->name,
-		    (t & 2) ? 'd' : 'b',
-		    (t & 1) ? 'z' : 'n');
-	  eclipse_insn_hash_insert_1 (insn, buf);
-	}
-      return;
-
-    case IFMT_IOFAD:	/* <insn>[f] */
-    case IFMT_IOFD:	/* <insn>[f] */
-      /* Enumerate the f == 1 (S), 2 (C), and 3 (P) cases.  */
-      for (unsigned int f = 1; f < 4; ++f)
-	{
-	  char c = (f == 1) ? 's' : (f == 2) ? 'c' : 'p';
-	  snprintf (buf, sizeof buf, "%s%c", insn->name, c);
-	  eclipse_insn_hash_insert_1 (insn, buf);
-	}
-      /* For f == 0 nothing is appended to <insn>.  */
-      break;
-
-    default:		/* <insn> with no suffixes */
-      break;
-    }
-
-  /* Insert the insn without any suffix.  */
-  eclipse_insn_hash_insert_1 (insn, insn->name);
-}
-
-/* Build the ECLIPSE_INSN_HASH mapping from instruction names to INSNs.  */
-static void
-eclipse_insn_hash_build (void)
-{
-  eclipse_insn_hash = str_htab_create ();
-
-  for (unsigned int i = 0; i < eclipse_nr_insns; ++i)
-    eclipse_insn_hash_insert (&eclipse_insns[i]);
 }
 
 void
@@ -861,7 +869,7 @@ eclipse_md_assemble (char *str)
 	  switch (desc & 0x0f)
 	    {
 	    case OPND_END:
-	      continue;
+	      break;
 
 	    case OPND_INDEX:
 	    case OPND_SKIP:
