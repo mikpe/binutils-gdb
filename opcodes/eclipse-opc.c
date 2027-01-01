@@ -255,6 +255,10 @@ const struct eclipse_insn eclipse_insns[] =
   { ".fscl", IFMT_AC, 0x643D, ISA_NOVA, 0 },		/* Scale: .FCSL ac or DOB ac,FPU2 */
   { ".frst", IFMT_AC, 0x61BE, ISA_NOVA, 0 },		/* Read Status: .FRST ac or DIAC ac,FPU */
   { ".fwst", IFMT_AC, 0x623E, ISA_NOVA, 0 },		/* Write Status: .FWST av or DOA ac,FPU */
+
+  /* The binutils/testsuite/binutils-all/dw2-decodedline.S test case erroneously assumes
+     the target has a "nop" instruction.  It should have used the .nop directive instead.  */
+  { "nop",   IFMT_NONE, 0x8200, ISA_ALL, 1 },		/* NOP is an alias for "MOV 0,0" */
 };
 
 const unsigned int eclipse_nr_insns = sizeof (eclipse_insns) / sizeof (eclipse_insns[0]);
