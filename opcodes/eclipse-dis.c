@@ -132,15 +132,8 @@ do_expand0 (const struct eclipse_insn *insn, struct eclipse_private_data *priv, 
   index = (unsigned short) (insn - eclipse_insns);
   index2 = priv->insn[opcode];
   if (index2 != (unsigned short) -1)
-    {
-      const struct eclipse_insn *insn2;
-
-      insn2 = &eclipse_insns[index2];
-      fprintf (stderr, "expand0: opcode 0x%04x maps to insns %u(%.*s) and %u(%.*s)\n",
-	       opcode,
-	       index2, (int) sizeof (insn2->name), insn2->name,
-	       index, (int) sizeof (insn->name), insn->name);
-    }
+    fprintf (stderr, "expand0: opcode 0x%04x (%s @ %u) already maps to %s @ %u\n",
+	     opcode, insn->name, index, eclipse_insns[index2].name, index2);
 
   priv->insn[opcode] = index;
 }
@@ -155,8 +148,9 @@ static void
 do_expand1 (const struct eclipse_insn *insn, struct eclipse_private_data *priv, unsigned short mask)
 {
   if (insn->opcode & mask)
-    fprintf (stderr, "expand: insn %u(%.*s) preloads generated bits\n",
-	     (unsigned) (insn - eclipse_insns), (int) sizeof (insn->name), insn->name);
+    fprintf (stderr, "expand: insn %s @ %u preloads generated bits\n",
+	     insn->name, (unsigned int) (insn - eclipse_insns));
+
   do_expand0 (insn, priv, insn->opcode | mask);
 }
 
@@ -170,20 +164,21 @@ expand1 (const struct eclipse_insn *insn,
   n = 1 << width;
   for (i = 0; i < n; ++i)
     {
-      unsigned short index, mask, opcode;
+      unsigned short index, index2, mask, opcode;
 
       index = insn - eclipse_insns;
       opcode = insn->opcode;
       mask = i << upshift;
 
       if (opcode & mask)
-	fprintf (stderr, "expand1: insn %.*s # %u preloads generated bits\n",
-		 (int) sizeof (insn->name), insn->name, index);
+	fprintf (stderr, "expand1: insn %s @ %u preloads generated bits\n",
+		 insn->name, index);
 
       opcode |= mask;
-      if (priv->insn[opcode] != (unsigned short) -1)
-	fprintf (stderr, "expand1: opcode 0x%04x maps to insns %u and %u\n",
-		 opcode, priv->insn[opcode], index);
+      index2 = priv->insn[opcode];
+      if (index2 != (unsigned short) -1)
+	fprintf (stderr, "expand1: opcode 0x%04x (%s @ %u) already maps to %s @ %u\n",
+		 opcode, insn->name, index, eclipse_insns[index2].name, index2);
 
       priv->insn[opcode] = index;
     }
@@ -212,8 +207,8 @@ expand2 (const struct eclipse_insn *insn,
 	  mask2 = i2 << upshift2;
 
 	  if (mask1 & mask2)
-	    fprintf (stderr, "expand: insn %u(%.*s) generated fields intersect\n",
-		     (unsigned) (insn - eclipse_insns), (int) sizeof (insn->name), insn->name);
+	    fprintf (stderr, "expand: insn %s @ %u generated fields intersect\n",
+		     insn->name, (unsigned int) (insn - eclipse_insns));
 
 	  do_expand1 (insn, priv, mask1 | mask2);
 	}
@@ -367,7 +362,7 @@ int
 print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 {
   const struct eclipse_private_data *priv;
-  uint16_t word[3];
+  uint16_t opcode, word1, word2;
   unsigned short index;
   int nr_bytes;
   const unsigned char *opnd_descs;
@@ -391,28 +386,30 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
     }
 
   /* Get the opcode word and corresponding insn.  */
-  if (eclipse_read_uint16_be (info, memaddr, &word[0]))
+  if (eclipse_read_uint16_be (info, memaddr, &opcode))
     return 0;
-  index = priv->insn[word[0]];
+  index = priv->insn[opcode];
+  fprintf (stderr, "opcode 0x%04x -> index %u\n", opcode, index);
   if (index >= eclipse_nr_insns)
     {
-      info->fprintf_func (info->stream, ".word\t0x%04x ; bad\n", word[0]);
+      info->fprintf_func (info->stream, ".word\t0x%04x ; bad\n", opcode);
       return 2;
     }
   insn = &eclipse_insns[index];
+  fprintf (stderr, "insn %s with format %u\n", insn->name, insn->ifmt);
 
   /* Get 0, 1, or 2 additional words from the instruction stream.  */
   switch (insn->ifmt)
     {
     case IFMT_AC2CLM:
       {
-	unsigned int acs = (word[0] >> 13) & 3;
-	unsigned int acd = (word[0] >> 11) & 3;
+	unsigned int acs = (opcode >> 13) & 3;
+	unsigned int acd = (opcode >> 11) & 3;
 
 	if (acs == acd)
 	  {
-	    if (eclipse_read_uint16_be (info, memaddr + 2, &word[1])
-		|| eclipse_read_uint16_be (info, memaddr + 4, &word[2]))
+	    if (eclipse_read_uint16_be (info, memaddr + 2, &word1)
+		|| eclipse_read_uint16_be (info, memaddr + 4, &word2))
 	      return 0;
 	    nr_bytes = 6;
 	  }
@@ -430,7 +427,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
     case IFMT_ACEAXF:
     case IFMT_ACIX:
     case IFMT_I16X:
-      if (eclipse_read_uint16_be (info, memaddr + 2, &word[1]))
+      if (eclipse_read_uint16_be (info, memaddr + 2, &word1))
 	return 0;
       nr_bytes = 4;
       break;
@@ -443,6 +440,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
   info->fprintf_func (info->stream, "%s", insn->name);
 
   opnd_descs = eclipse_opnd_descs[insn->ifmt];
+  fprintf (stderr, "opnd_descs %p\n", opnd_descs);
   first_opnd = true;
 
   /* A <disp> that is followed by a zero-page <index> is unsigned,
@@ -461,6 +459,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
       unsigned char desc;
 
       desc = *opnd_descs++;
+      fprintf (stderr, "desc 0x%02x\n", desc);
 
       /* Maybe output a separator.  */
       switch (desc & 0x0f)
@@ -480,6 +479,7 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	{
 	case OPND_END:
 	  break;
+
 	case OPND_AC:
 	  {
 	    unsigned int shift = 0;
@@ -496,9 +496,10 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 		shift = 6;
 		break;
 	      }
-	    info->fprintf_func (info->stream, "%u", (word[0] >> shift) & 3);
+	    info->fprintf_func (info->stream, "%u", (opcode >> shift) & 3);
 	  }
-	  break;
+	  continue;
+
 	case OPND_INDEX:
 	  {
 	    unsigned int shift;
@@ -510,13 +511,14 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	      shift = 11;
 	    else
 	      shift = 8;
-	    ix = (word[0] >> shift) & 3;
+	    ix = (opcode >> shift) & 3;
 	    if (ix == 0)	/* zero-page, unsigned */
 	      info->fprintf_func (info->stream, "%u,%u", disp & ((1 << disp_width) - 1), ix);
 	    else		/* signed */
 	      info->fprintf_func (info->stream, "%d,%u", disp, ix);
 	  }
-	  break;
+	  continue;
+
 	case OPND_SKIP:
 	  {
 	    static const char skip_str[8-1][4] =
@@ -531,52 +533,69 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
 	      };
 	    unsigned int skip_val;
 
-	    skip_val = word[0] & 7;
+	    skip_val = opcode & 7;
 	    if (skip_val)
 	      info->fprintf_func (info->stream, ",%s", skip_str[skip_val - 1]);
 	  }
-	  break;
+	  continue;
+
 	case OPND_DISP16:
-	  disp = eclipse_sign_extend (word[1], 16);
+	  disp = eclipse_sign_extend (word1, 16);
 	  disp_width = 16;
-	  break;
+	  continue;
+
 	case OPND_DISP15:
-	  if (word[1] & (1 << 15))
+	  if (word1 & (1 << 15))
 	    info->fprintf_func (info->stream, "@");
 	  if (insn->ifmt == IFMT_EAXNX)		/* no <index>, print <disp> immediately */
-	    info->fprintf_func (info->stream, "%u", word[1] & 0x7FFF);
+	    info->fprintf_func (info->stream, "%u", word1 & 0x7FFF);
 	  else					/* <index> follows, sign-extend and save */
 	    {
-	      disp = eclipse_sign_extend (word[1], 15);
+	      disp = eclipse_sign_extend (word1, 15);
 	      disp_width = 15;
 	    }
-	  break;
+	  continue;
+
 	case OPND_DISP8:
-	  if (word[0] & (1 << 10))
+	  if (opcode & (1 << 10))
 	    info->fprintf_func (info->stream, "@");
-	  disp = eclipse_sign_extend (word[0], 8);
+	  disp = eclipse_sign_extend (opcode, 8);
 	  disp_width = 8;
-	  break;
+	  continue;
+
 	case OPND_IMM16:
-	  info->fprintf_func (info->stream, "%u", word[1]);
-	  break;
+	  info->fprintf_func (info->stream, "%u", word1);
+	  continue;
+
 	case OPND_IMM7:
-	  info->fprintf_func (info->stream, "%u", (word[0] >> 4) & 0x3F);
-	  break;
+	  info->fprintf_func (info->stream, "%u", (opcode >> 4) & 0x3F);
+	  continue;
+
 	case OPND_IMM5:
-	  info->fprintf_func (info->stream, "%u", (word[0] >> 6) & 0x1F);
-	  break;
+	  info->fprintf_func (info->stream, "%u", (opcode >> 6) & 0x1F);
+	  continue;
+
 	case OPND_IMM4:
-	  info->fprintf_func (info->stream, "%u", (word[0] >> 6) & 0x0F);
-	  break;
+	  info->fprintf_func (info->stream, "%u", (opcode >> 6) & 0x0F);
+	  continue;
+
 	case OPND_N4:
-	  info->fprintf_func (info->stream, "%u", ((word[0] >> 13) & 0x3) + 1);
-	  break;
+	  info->fprintf_func (info->stream, "%u", ((opcode >> 13) & 0x3) + 1);
+	  continue;
+
 	case OPND_DEV:
 	  /* FIXME: find available name for the device */
-	  info->fprintf_func (info->stream, "%#03o", word[0] & 0x3F);
-	  break;
+	  info->fprintf_func (info->stream, "%#03o", opcode & 0x3F);
+	  continue;
 	}
+
+      break;
+    }
+
+  if (nr_bytes == 6)
+    {
+      info->fprintf_func (info->stream, ".word\t0x%04x\n", word1);
+      info->fprintf_func (info->stream, ".word\t0x%04x\n", word2);
     }
 
   return nr_bytes;
