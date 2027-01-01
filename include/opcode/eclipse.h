@@ -114,12 +114,12 @@ enum eclipse_isa_level
 };
 
 struct eclipse_insn
- {
-  char name[5+1];			/* longest non-suffixed name is 5 characters */
-  unsigned char ifmt;			/* one of IFMT_* */
+{
+  char name[5+1];		/* longest non-suffixed name is 5 characters */
+  unsigned char ifmt;		/* one of IFMT_* */
   unsigned short opcode;
-  unsigned char isa_level;		/* one of ISA_* */
-  unsigned char _unused;
+  unsigned char isa_level;	/* one of ISA_* */
+  unsigned char priority;	/* how to resolve aliasing conflicts */
 };
 
 extern const struct eclipse_insn eclipse_insns[];

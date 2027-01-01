@@ -34,7 +34,7 @@ const struct eclipse_insn eclipse_insns[] =
   { "add",   IFMT_AC2, 0x8600, ISA_ALL, 0 },		/* Add: ADD[c][sh][#] acs,acd[,skip] */
   { "addi",  IFMT_ACIX, 0xE7F8, ISA_ECLIPSE, 0 },	/* Extended Add Immediate: ADDI imm16,ac */
   { "adi",   IFMT_ACI4, 0x8008, ISA_ECLIPSE, 0 },	/* Add Immediate: ADI n4,ac */
-  { "anc",   IFMT_AC2NC, 0x80C8, ISA_ECLIPSE, 0 },	/* AND With Complemented Source: ANC acs,acd */
+  { "anc",   IFMT_AC2NC, 0x8188, ISA_ECLIPSE, 0 },	/* AND With Complemented Source: ANC acs,acd */
   { "and",   IFMT_AC2, 0x8700, ISA_ALL, 0 },		/* AND: AND[c][sh][#] acs,acd[,skip] */
   { "andi",  IFMT_ACIX, 0xC7F8, ISA_ECLIPSE, 0 },	/* AND Immediate: ANDI imm16,ac */
   { "bam",   IFMT_NONE, 0x97C8, ISA_ECLIPSE, 0 },	/* Block Add and Move: BAM */
@@ -44,12 +44,12 @@ const struct eclipse_insn eclipse_insns[] =
   { "clm",   IFMT_AC2CLM, 0x84F8, ISA_ECLIPSE, 0 },	/* Compare To Limits: CLM acs,acd */
   { "cmp",   IFMT_NONE, 0xDFA8, ISA_ECLIPSE, 0 },	/* Character Compare: CMP */
   { "cmt",   IFMT_NONE, 0xEFA8, ISA_ECLIPSE, 0 },	/* Character Move Until True: CMT */
-  { "cmv",   IFMT_NONE, 0xD7C8, ISA_ECLIPSE, 0 },	/* Character Move: CMV */
+  { "cmv",   IFMT_NONE, 0xD7A8, ISA_ECLIPSE, 0 },	/* Character Move: CMV */
   { "cob",   IFMT_AC2NC, 0x8588, ISA_ECLIPSE, 0 },	/* Count Bits: COB acs,acd */
   { "com",   IFMT_AC2, 0x8000, ISA_ALL, 0 },		/* Complement: COM[c][sh][#] acs,acd[,skip] */
   { "ctr",   IFMT_NONE, 0xE7A8, ISA_ECLIPSE, 0 },	/* Character Translate: CTR */
   { "dad",   IFMT_AC2NC, 0x8088, ISA_ECLIPSE, 0 },	/* Decimal Add: DAD acs,acd */
-  { "dhxl",  IFMT_ACI4, 0x8188, ISA_ECLIPSE, 0 },	/* Double Hex Shift Left: DHXL n4,ac */
+  { "dhxl",  IFMT_ACI4, 0x8388, ISA_ECLIPSE, 0 },	/* Double Hex Shift Left: DHXL n4,ac */
   { "dhxr",  IFMT_ACI4, 0x83C8, ISA_ECLIPSE, 0 },	/* Double Hex Shift Right: DHXR n4,ac */
   { "div",   IFMT_NONE, 0xD7C8, ISA_ECLIPSE, 0 },	/* Unsigned Divide: DIV */
   { "div",   IFMT_NONE, 0x7641, ISA_NOVA, 0 },		/* Unsigned Divide: DIV or DOCS 2,MDV */
@@ -138,10 +138,10 @@ const struct eclipse_insn eclipse_insns[] =
   { "lda",   IFMT_ACEA, 0x2000, ISA_ALL, 0 },		/* Load Accumulator: LDA ac,[@]disp8[,index] */
   { "ldb",   IFMT_AC2NC, 0x85C8, ISA_ECLIPSE, 0 },	/* Load Byte: LDB acs,acd */
   { "ldb",   IFMT_AC2N4B, 0x6101, ISA_NOVA4, 0 },	/* Load Byte: LDB acs,acd (special encoding) */
-  { "lef",   IFMT_ACEA, 0x6000, ISA_ECLIPSE, 0 },	/* Load Effective Address: LEF ac,[@]disp8[,index] */
+  { "lef",   IFMT_ACEA, 0x6000, ISA_ECLIPSE, 1 },	/* Load Effective Address: LEF ac,[@]disp8[,index] (only in user mode, otherwise I/O insn) */
   { "lob",   IFMT_AC2NC, 0x8508, ISA_ECLIPSE, 0 },	/* Locate Lead Bit: LOB acs,acd */
   { "lrb",   IFMT_AC2NC, 0x8548, ISA_ECLIPSE, 0 },	/* Locate and Reset Lead Bit: LRB acs,acd */
-  { "lsh",   IFMT_AC2NC, 0x8248, ISA_ECLIPSE, 0 },	/* Logical Shift: LSH acs,acd */
+  { "lsh",   IFMT_AC2NC, 0x8288, ISA_ECLIPSE, 0 },	/* Logical Shift: LSH acs,acd */
   { "mov",   IFMT_AC2, 0x8200, ISA_ALL, 0 },		/* Move: MOV[c][sh][#] acs,acd[,skip] */
   { "msp",   IFMT_AC, 0x86F8, ISA_ECLIPSE, 0 },		/* Modify Stack Pointer: MSP ac */
   { "mul",   IFMT_NONE, 0xC7C8, ISA_ECLIPSE, 0 },	/* Unsigned Multiply: MUL */
@@ -163,7 +163,7 @@ const struct eclipse_insn eclipse_insns[] =
   { "sav",   IFMT_NONE, 0x6501, ISA_NOVA3, 0 },		/* Save: SAV */
   { "save",  IFMT_I16X, 0xE7C8, ISA_ECLIPSE, 0 },	/* Save: SAVE imm16 */
   { "sbi",   IFMT_ACI4, 0x8048, ISA_ECLIPSE, 0 },	/* Subtract Immediate: SBI n4,ac */
-  { "scl",   IFMT_NONE, 0xAF48, ISA_ECLIPSE, 0 },	/* SCL is an alias for SYC 1,1 */
+  { "scl",   IFMT_NONE, 0xAF48, ISA_ECLIPSE, 1 },	/* SCL is an alias for SYC 1,1 */
   { "sge",   IFMT_AC2NC, 0x8248, ISA_ECLIPSE, 0 },	/* Skip If ACS Greater Than Or Equal to ACD: SGE acs,acd */
   { "sgt",   IFMT_AC2NC, 0x8208, ISA_ECLIPSE, 0 },	/* Skip If ACS Greater Than ACD: SGT acs,acd */
   { "snb",   IFMT_AC2NC, 0x85F8, ISA_ECLIPSE, 0 },	/* Skip On Non-Zero Bit: SNB acs,acd */
@@ -171,14 +171,14 @@ const struct eclipse_insn eclipse_insns[] =
   { "stb",   IFMT_AC2NC, 0x8608, ISA_ECLIPSE, 0 },	/* Store Byte: STB acs,acd */
   { "stb",   IFMT_AC2N4B, 0x6401, ISA_NOVA4, 0 },	/* Store Byte: LDB acs,acd (special encoding) */
   { "sub",   IFMT_AC2, 0x8500, ISA_ALL, 0 },		/* Subtract: SUB[c][sh][#] acs,acd[,skip] */
-  { "svc",   IFMT_NONE, 0x8748, ISA_ECLIPSE, 0 },	/* SVC is an alias for SYC 0,0 */
+  { "svc",   IFMT_NONE, 0x8748, ISA_ECLIPSE, 1 },	/* SVC is an alias for SYC 0,0 */
   { "syc",   IFMT_AC2NC, 0x8748, ISA_ECLIPSE, 0 },	/* System Call: SYC acs,acd */
   { "szb",   IFMT_AC2NC, 0x8488, ISA_ECLIPSE, 0 },	/* Skip On Zero Bit: SZB acs,acd */
-  { "szbo",  IFMT_AC2NC, 0x8588, ISA_ECLIPSE, 0 },	/* Skip On Zero Bit And Set To One: SZBO acs,acd (typo in S/140 manual?) */
+  { "szbo",  IFMT_AC2NC, 0x84C8, ISA_ECLIPSE, 0 },	/* Skip On Zero Bit And Set To One: SZBO acs,acd (typo in S/140 manual!) */
   { "xch",   IFMT_AC2NC, 0x81C8, ISA_ECLIPSE, 0 },	/* Exchange Accumulators: XCH acs,acd */
   { "xct",   IFMT_AC, 0xA6F8, ISA_ECLIPSE, 0 },		/* Execute: XCT ac */
   { "xop",   IFMT_AC2XOP, 0x8018, ISA_ECLIPSE, 0 },	/* Extended Operation: XOP acs,acd,imm5 (special encoding) */
-  { "xop1",  IFMT_AC2XOP1, 0x8033, ISA_ECLIPSE, 0 },	/* Alternate Extended Operation: XOP1 acs,acd,imm4 (special encoding) */
+  { "xop1",  IFMT_AC2XOP1, 0x8038, ISA_ECLIPSE, 0 },	/* Alternate Extended Operation: XOP1 acs,acd,imm4 (special encoding) */
   { "xor",   IFMT_AC2NC, 0x8148, ISA_ECLIPSE, 0 },	/* Exclusive OR: XOR acs,acd */
   { "xori",  IFMT_ACIX, 0xA7F8, ISA_ECLIPSE, 0 },	/* Exclusive OR Immediate: XORI imm16,ac */
 

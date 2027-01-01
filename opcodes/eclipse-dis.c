@@ -132,9 +132,21 @@ do_expand0 (const struct eclipse_insn *insn, struct eclipse_private_data *priv, 
   index = (unsigned short) (insn - eclipse_insns);
   index2 = priv->insn[opcode];
   if (index2 != (unsigned short) -1)
-    fprintf (stderr, "expand0: opcode 0x%04x (%s @ %u) already maps to %s @ %u\n",
-	     opcode, insn->name, index, eclipse_insns[index2].name, index2);
+    {
+      const struct eclipse_insn *insn2;
 
+      insn2 = &eclipse_insns[index2];
+
+      if (insn->priority < insn2->priority)
+	return;
+
+      if (insn->priority == insn2->priority)
+	{
+	  fprintf (stderr, "expand0: opcode 0x%04x (%s @ %u) already maps to %s @ %u\n",
+		   opcode, insn->name, index, insn2->name, index2);
+	  abort ();
+	}
+    }
   priv->insn[opcode] = index;
 }
 
@@ -148,9 +160,11 @@ static void
 do_expand1 (const struct eclipse_insn *insn, struct eclipse_private_data *priv, unsigned short mask)
 {
   if (insn->opcode & mask)
-    fprintf (stderr, "expand: insn %s @ %u preloads generated bits\n",
-	     insn->name, (unsigned int) (insn - eclipse_insns));
-
+    {
+      fprintf (stderr, "do_expand1: insn %s @ %u preloads generated bits\n",
+	       insn->name, (unsigned int) (insn - eclipse_insns));
+      abort ();
+    }
   do_expand0 (insn, priv, insn->opcode | mask);
 }
 
@@ -163,24 +177,44 @@ expand1 (const struct eclipse_insn *insn,
 
   n = 1 << width;
   for (i = 0; i < n; ++i)
+    do_expand1 (insn, priv, i << upshift);
+}
+
+static void
+expand4 (const struct eclipse_insn *insn,
+	 struct eclipse_private_data *priv,
+	 unsigned int width1, unsigned int upshift1,
+	 unsigned int width2, unsigned int upshift2,
+	 unsigned short skip2_mask, unsigned short skip2_val)
+{
+  unsigned int n1, n2, i1, i2;
+
+  n1 = 1 << width1;
+  n2 = 1 << width2;
+  for (i1 = 0; i1 < n1; ++i1)
     {
-      unsigned short index, index2, mask, opcode;
+      unsigned short mask1;
 
-      index = insn - eclipse_insns;
-      opcode = insn->opcode;
-      mask = i << upshift;
+      mask1 = i1 << upshift1;
 
-      if (opcode & mask)
-	fprintf (stderr, "expand1: insn %s @ %u preloads generated bits\n",
-		 insn->name, index);
+      for (i2 = 0; i2 < n2; ++i2)
+	{
+	  unsigned short mask2;
 
-      opcode |= mask;
-      index2 = priv->insn[opcode];
-      if (index2 != (unsigned short) -1)
-	fprintf (stderr, "expand1: opcode 0x%04x (%s @ %u) already maps to %s @ %u\n",
-		 opcode, insn->name, index, eclipse_insns[index2].name, index2);
+	  mask2 = i2 << upshift2;
 
-      priv->insn[opcode] = index;
+	  if ((mask2 & skip2_mask) == skip2_val)
+	    continue;
+
+	  if (mask1 & mask2)
+	    {
+	      fprintf (stderr, "expand4: insn %s @ %u generated fields intersect\n",
+		       insn->name, (unsigned int) (insn - eclipse_insns));
+	      abort ();
+	    }
+
+	  do_expand1 (insn, priv, mask1 | mask2);
+	}
     }
 }
 
@@ -190,29 +224,35 @@ expand2 (const struct eclipse_insn *insn,
 	 unsigned int width1, unsigned int upshift1,
 	 unsigned int width2, unsigned int upshift2)
 {
-    unsigned int n1, n2, i1, i2;
+  unsigned short skip2_mask, skip2_val;
 
-    n1 = 1 << width1;
-    n2 = 1 << width2;
-    for (i1 = 0; i1 < n1; ++i1)
-      {
-	unsigned short mask1;
+  /* Don't skip any values in field 2.  */
+  skip2_mask = 0;
+  skip2_val = 1;
 
-	mask1 = i1 << upshift1;
+  expand4 (insn, priv, width1, upshift1, width2, upshift2, skip2_mask, skip2_val);
+}
 
-	for (i2 = 0; i2 < n2; ++i2)
-	{
-	  unsigned short mask2;
+/* AC2 opcodes with no-load and never-skip are no-ops in the original Nova.
+   On Eclipse and Nova3/Nova4/microNOVA they are claimed by new instructions.  */
+static void
+expand_ac2 (const struct eclipse_insn *insn, struct eclipse_private_data *priv)
+{
+  unsigned short skip2_mask, skip2_val;
 
-	  mask2 = i2 << upshift2;
+  if (priv->isa_level == ISA_NOVA)
+    {
+      /* Don't skip any values in field 2.  */
+      skip2_mask = 0;
+      skip2_val = 1;
+    }
+  else
+    {
+      skip2_mask = 0x000F;	/* mask for the load/noload and skip fields */
+      skip2_val  = 0x0008;	/* no-load and never-skip: do not claim this opcode */
+    }
 
-	  if (mask1 & mask2)
-	    fprintf (stderr, "expand: insn %s @ %u generated fields intersect\n",
-		     insn->name, (unsigned int) (insn - eclipse_insns));
-
-	  do_expand1 (insn, priv, mask1 | mask2);
-	}
-      }
+  expand4 (insn, priv, 4, 11, 8, 0, skip2_mask, skip2_val);
 }
 
 static void
@@ -271,7 +311,7 @@ expand (const struct eclipse_insn *insn, struct eclipse_private_data *priv)
 	return;
 
       case IFMT_AC2:			/* [c][sh][#] acs,acd[,skip] in two fields */
-	expand2 (insn, priv, 4, 11, 8, 0);
+	expand_ac2 (insn, priv);
 	return;
 
       case IFMT_AC2XOP1:		/* acs,acd,imm4 in two fields */
@@ -389,14 +429,12 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
   if (eclipse_read_uint16_be (info, memaddr, &opcode))
     return 0;
   index = priv->insn[opcode];
-  fprintf (stderr, "opcode 0x%04x -> index %u\n", opcode, index);
   if (index >= eclipse_nr_insns)
     {
       info->fprintf_func (info->stream, ".word\t0x%04x ; bad\n", opcode);
       return 2;
     }
   insn = &eclipse_insns[index];
-  fprintf (stderr, "insn %s with format %u\n", insn->name, insn->ifmt);
 
   /* Get 0, 1, or 2 additional words from the instruction stream.  */
   switch (insn->ifmt)
@@ -440,7 +478,6 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
   info->fprintf_func (info->stream, "%s", insn->name);
 
   opnd_descs = eclipse_opnd_descs[insn->ifmt];
-  fprintf (stderr, "opnd_descs %p\n", opnd_descs);
   first_opnd = true;
 
   /* A <disp> that is followed by a zero-page <index> is unsigned,
@@ -459,7 +496,6 @@ print_insn_eclipse (bfd_vma memaddr, struct disassemble_info *info)
       unsigned char desc;
 
       desc = *opnd_descs++;
-      fprintf (stderr, "desc 0x%02x\n", desc);
 
       /* Maybe output a separator.  */
       switch (desc & 0x0f)
