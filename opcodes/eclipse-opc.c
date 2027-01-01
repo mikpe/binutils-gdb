@@ -74,7 +74,7 @@ const struct eclipse_insn eclipse_insns[] =
   { "famd",  IFMT_ACEAXF, 0x8268, ISA_ECLIPSE, 0 },	/* Add Double (Memory to FPAC): FAMD fpac,[@]disp15[,index] */
   { "fams",  IFMT_ACEAXF, 0x8228, ISA_ECLIPSE, 0 },	/* Add Single (Memory to FPAC): FAMS fpac,[@]disp15[,index] */
   { "fas",   IFMT_AC2NC, 0x8028, ISA_ECLIPSE, 0 },	/* Add Single (FPAC to FPAC): FAS facs,facd */
-  { "fcle",  IFMT_AC2NC, 0xD6E8, ISA_ECLIPSE, 0 },	/* Clear Errors: FCLE */
+  { "fcle",  IFMT_NONE, 0xD6E8, ISA_ECLIPSE, 0 },	/* Clear Errors: FCLE */
   { "fcmp",  IFMT_AC2NC, 0x8728, ISA_ECLIPSE, 0 },	/* Compare Floating Point: FCMP facs,facd */
   { "fdd",   IFMT_AC2NC, 0x81E8, ISA_ECLIPSE, 0 },	/* Divide Double (FPAC by FPAC): FDD facs,facd */
   { "fdmd",  IFMT_ACEAXF, 0x83E8, ISA_ECLIPSE, 0 },	/* Divide Double (FPAC by Memory): FDMD fpac,[@]disp15[,index] */
